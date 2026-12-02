@@ -596,6 +596,8 @@ body.print-all .hero { display: block; }
 .wrap .subtab[aria-selected="true"], .wrap .chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #F2F4F5; box-shadow: none; }
 /* 표·판 */
 .wrap .scroll { border: 0; border-radius: 16px; background: var(--surface); }
+/* 작은 탭 안 상자들 사이 여백(요약 상자와 같은 16px). [hidden]은 그대로 숨김 */
+.wrap .subpanel:not([hidden]) { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .wrap .block.detail { background: var(--surface); border: 0; border-radius: 24px; padding: 18px 20px; }
 .wrap .block.detail .scroll { border: 1px solid var(--line); }
 .wrap th.hl-hs { background: var(--k4-lime); color: var(--ink); }
