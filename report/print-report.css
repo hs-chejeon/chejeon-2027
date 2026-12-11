@@ -1,0 +1,366 @@
+/* 현황 출력 문서(PrintReport). 화면에서는 숨기고 인쇄할 때만 보인다.
+   공기업·대기업 사업 현황 보고서 형식(2026-12-08): 표지 머리 → 지표 띠 → 번호 소제목 → 구분/내용 표·일정표·사업비 표.
+   색은 남색(#1f3a5f)·회색 한 계열만. 글꼴은 맑은 고딕(파워포인트·보고서에서 가장 많이 쓰는 기본 글꼴). */
+/* 보고서 작성 창(화면용): 흰 A4 종이가 회색 바탕 위에 놓이고, 종이 안의 글을 눌러 바로 고친다. 인쇄할 때는 창 틀이 사라지고 종이만 나온다. */
+.rpt-overlay{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,20,30,.6);font-family:"Pretendard","맑은 고딕",sans-serif}
+.rpt-dlg{display:flex;flex-direction:column;width:min(1040px,100%);height:100%;max-height:calc(100vh - 48px);border-radius:0;background:#e6e9ee;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.45)}
+.rpt-head{display:flex;align-items:center;gap:10px;padding:12px 20px;background:#fff;border-bottom:1px solid #d3d9e0}
+.rpt-head h2{margin:0;color:#1a2330;font:700 18px/1.3 "Pretendard","맑은 고딕",sans-serif}
+.rpt-head p{flex:1;margin:0 0 0 6px;color:#5b6673;font-size:13px;line-height:1.4}
+.rpt-btn{height:38px;padding:0 16px;border:1px solid #98a4b3;border-radius:0;background:#fff;color:#1a2330;font:600 14px/1 "Pretendard","맑은 고딕",sans-serif;white-space:nowrap;cursor:pointer}
+.rpt-btn:hover{background:#f1f4f7}
+.rpt-btn:disabled{opacity:.6;cursor:default}
+.rpt-btn.is-main{border-color:#1f3a5f;background:#1f3a5f;color:#fff}
+.rpt-btn.is-main:hover{background:#2a4a78}
+.rpt-btn:focus-visible{outline:2px solid #1f3a5f;outline-offset:2px}
+.rpt-close{display:grid;place-items:center;flex:none;width:38px;height:38px;margin-left:6px;padding:0;border:0;border-radius:0;background:transparent;color:#1a2330;cursor:pointer}
+.rpt-close:hover{background:#f1f4f7}
+.rpt-close:focus-visible{outline:2px solid #1f3a5f;outline-offset:2px}
+.rpt-tabs{display:flex;margin-left:8px}
+.rpt-tabs button{height:38px;padding:0 16px;border:1px solid #98a4b3;background:#fff;color:#1a2330;font:600 14px/1 "Pretendard","맑은 고딕",sans-serif;cursor:pointer}
+.rpt-tabs button+button{border-left:0}
+.rpt-tabs button.is-on{border-color:#1f3a5f;background:#1f3a5f;color:#fff}
+.rpt-sheet[hidden],.rpt-deck[hidden]{display:none!important}
+.rpt-deck{width:254mm;margin:0 auto;outline:0;cursor:text}
+.rpt-preview{flex:1;min-height:0;overflow:auto;padding:24px 0}
+.rpt-sheet{box-sizing:border-box;width:210mm;min-height:297mm;margin:0 auto;padding:14mm 16mm 16mm;background:#fff;box-shadow:0 2px 12px rgba(20,30,50,.25);outline:0;cursor:text}
+
+.pr-report,.rpt-deck{--pr-navy:#1f3a5f;--pr-ink:#1a2330;--pr-sub:#5b6673;--pr-line:#c9d0d8;--pr-soft:#eef1f5;color:var(--pr-ink);font:400 10pt/1.6 "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;letter-spacing:-.01em;word-break:keep-all}
+.pr-report p,.pr-report h1,.pr-report h2,.pr-report h3,.pr-report dl,.pr-report dd,.pr-report ul{margin:0;padding:0}
+
+/* 표지 머리: 남색 띠 안에 제목, 오른쪽에 현재 단계 */
+.pr-cover{display:flex;justify-content:space-between;align-items:flex-end;gap:8mm;padding:7mm 8mm 6.5mm;background:var(--pr-navy);color:#fff}
+.pr-kicker{color:#b9c6d8;font-size:10pt;font-weight:600;letter-spacing:.02em}
+.pr-cover h1{margin-top:2mm;font:700 21pt/1.3 "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;letter-spacing:-.04em;color:#fff}
+.pr-aside{flex:none;min-width:34mm;padding-left:6mm;border-left:.3mm solid #5d7ba3;text-align:left}
+.pr-aside small{display:block;color:#b9c6d8;font-size:9pt}
+.pr-aside b{display:block;margin-top:.8mm;font-size:14pt;font-weight:700;line-height:1.25}
+.pr-aside span{display:block;margin-top:.8mm;color:#dbe4f0;font-size:9pt}
+
+/* 사진 + 요점 */
+.pr-hero{display:grid;grid-template-columns:68mm 1fr;gap:6mm;margin-top:5mm;break-inside:avoid}
+.pr-hero.no-photo{grid-template-columns:1fr}
+.pr-photo{height:54mm;overflow:hidden;background:#eef1f5}
+.pr-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.pr-lead{padding:0 0 .5mm;font-size:12pt;font-weight:700;line-height:1.45;color:#0f1b2d}
+.pr-facts{margin-top:2.5mm}
+.pr-facts>div{display:grid;grid-template-columns:23mm 1fr;gap:2mm;padding:1.1mm 0;border-bottom:.2mm solid var(--pr-line);font-size:10pt;line-height:1.5}
+.pr-facts>div:first-child{border-top:.2mm solid var(--pr-line)}
+.pr-facts dt{color:var(--pr-sub);font-weight:600}
+.pr-facts dd{white-space:pre-line}
+.pr-info .pr-ul{margin-top:2mm;font-size:10pt}
+
+/* 시각화 카드(사업기간 경과 · 사업비 구성) */
+.pr-vis{display:grid;grid-template-columns:1fr 1fr;gap:5mm;margin-top:5mm;break-inside:avoid}
+.pr-card{padding:3mm 4mm 3.2mm;border:.2mm solid var(--pr-line);border-top:.8mm solid var(--pr-navy)}
+.pr-ct{font-size:9pt;font-weight:600;color:var(--pr-sub)}
+.pr-cv{margin-top:.8mm;font-size:11pt;font-weight:700;color:#0f1b2d;font-variant-numeric:tabular-nums}
+.pr-cs{margin-top:1.5mm;color:var(--pr-sub);font-size:9pt}
+.pr-card .pr-stackbar{margin-top:2.2mm;height:3.4mm}
+.pr-legend{margin-top:1.8mm;list-style:none;font-size:9pt;line-height:1.55}
+.pr-legend i{display:inline-block;width:2.2mm;height:2.2mm;margin-right:1.6mm;vertical-align:baseline}
+
+/* 핵심 지표 띠 */
+.pr-kpis{display:grid;grid-template-columns:repeat(4,1fr);margin:5mm 0 0;border:.2mm solid var(--pr-line);border-top:.8mm solid var(--pr-navy)}
+.pr-report .pr-kpis{margin-top:6mm} /* dl이라 위쪽 margin:0 규칙에 눌려 표지와 붙던 것을 띄움 */
+.pr-kpis>div{padding:3mm 4mm 3mm;break-inside:avoid}
+.pr-kpis>div+div{border-left:.2mm solid var(--pr-line)}
+.pr-kpis dt{color:var(--pr-sub);font-size:9pt}
+.pr-kpis dd{margin-top:1mm;font:700 18pt/1.2 "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums;color:var(--pr-navy);white-space:nowrap}
+.pr-kpis dd small{margin-left:1mm;color:var(--pr-sub);font-size:9pt;font-weight:500}
+.pr-kpis p{margin-top:.5mm;color:var(--pr-sub);font-size:9pt}
+
+/* 번호 소제목 */
+.pr-sec{margin-top:7mm}
+.pr-sec h2{display:flex;align-items:center;gap:2.5mm;padding-bottom:1.5mm;border-bottom:.2mm solid var(--pr-line);font:700 12.5pt/1.3 "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;color:#0f1b2d;break-after:avoid}
+.pr-sec h2 b{display:inline-grid;place-items:center;width:6mm;height:6mm;border-radius:0;background:var(--pr-navy);color:#fff;font-size:10pt;font-weight:700;line-height:1}
+
+/* 구분/내용 표 */
+.pr-kv{width:100%;margin-top:3mm;border-collapse:collapse;border-top:.3mm solid var(--pr-navy)}
+.pr-kv th,.pr-kv td{padding:1.8mm 3mm;border-bottom:.2mm solid var(--pr-line);vertical-align:top;text-align:left}
+.pr-kv td{white-space:pre-line}
+.pr-kv th{width:27mm;background:var(--pr-soft);color:var(--pr-ink);font-weight:600;white-space:nowrap}
+.pr-kv tr{break-inside:avoid}
+
+/* 글머리 목록: 작은 네모 */
+.pr-ul{margin-top:2.5mm;list-style:none}
+.pr-ul li{position:relative;padding:.7mm 0 .7mm 4mm;break-inside:avoid}
+.pr-ul li::before{content:"";position:absolute;left:.6mm;top:2.9mm;width:1.4mm;height:1.4mm;background:var(--pr-navy)}
+.pr-empty{margin-top:2.5mm;color:var(--pr-sub)}
+
+/* 추진 단계·진척도 줄 */
+.pr-progress{display:flex;align-items:center;justify-content:space-between;gap:6mm;margin-top:3mm;padding:2.5mm 3mm;background:var(--pr-soft);break-inside:avoid}
+.pr-progress b{font-weight:700}
+.pr-progress-bar{display:flex;align-items:center;gap:3mm;font-variant-numeric:tabular-nums}
+.pr-progress-bar .pr-bar{width:52mm;height:2.6mm}
+.pr-bar{display:inline-block;height:2mm;background:#d9dee5;vertical-align:middle;overflow:hidden}
+.pr-bar i{display:block;height:100%;background:var(--pr-navy)}
+
+/* 추진 단계 흐름 */
+.pr-flow{display:grid;grid-template-columns:repeat(6,1fr);gap:1mm;margin-top:3mm;break-inside:avoid}
+.f-c{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:13mm;padding:1.5mm 1mm;background:#e3e8ee;color:#6b7684;font-size:9pt;font-weight:600;line-height:1.25;text-align:center;clip-path:polygon(0 0,calc(100% - 2.5mm) 0,100% 50%,calc(100% - 2.5mm) 100%,0 100%,2.5mm 50%)}
+.f-c:first-child{clip-path:polygon(0 0,calc(100% - 2.5mm) 0,100% 50%,calc(100% - 2.5mm) 100%,0 100%)}
+.f-c small{font-size:8pt;font-weight:500;opacity:.8}
+.f-c.done{background:#b7c4d8;color:#1f3a5f}
+.f-c.now{background:var(--pr-navy);color:#fff}
+
+/* 일정표 */
+.pr-tl{width:100%;margin-top:3mm;border-collapse:collapse;border-top:.3mm solid var(--pr-navy)}
+.pr-tl th{padding:1.5mm 3mm;background:var(--pr-soft);border:.2mm solid var(--pr-line);font-weight:600;text-align:center}
+.pr-tl td{padding:1.5mm 3mm;border-bottom:.2mm solid var(--pr-line);vertical-align:top}
+.pr-tl td:first-child{width:33mm;white-space:nowrap;color:var(--pr-navy);font-weight:600;font-variant-numeric:tabular-nums}
+.pr-tl tr{break-inside:avoid}
+
+/* 추진일정 도식(간트): 왼쪽 일정·내용, 오른쪽 분기별 막대·◆ */
+.pr-gantt{display:grid;margin-top:3.5mm;border-top:.3mm solid var(--pr-navy);border-left:.2mm solid var(--pr-line);font-size:9.5pt;line-height:1.45;break-inside:auto}
+.g-c{break-inside:avoid;display:flex;align-items:center;min-height:7mm;padding:1.2mm 1.4mm;min-width:0;border-right:.2mm solid var(--pr-line);border-bottom:.2mm solid var(--pr-line);word-break:keep-all}
+.g-c.h{justify-content:center;background:#e9edf2;border-color:#b6bfca;color:var(--pr-ink);font-weight:600;text-align:center}
+.g-c.d{justify-content:center;color:var(--pr-navy);font-weight:600;text-align:center;font-variant-numeric:tabular-nums;word-break:keep-all}
+.g-c.h{font-size:9.5pt}
+.g-c.q{padding:0}
+.g-c.on{padding:0;background:linear-gradient(transparent 28%,var(--pr-navy) 28%,var(--pr-navy) 72%,transparent 72%);border-right-color:transparent}
+.g-c.pt{justify-content:center;padding:0;color:var(--pr-navy);font-size:10pt}
+
+/* 검토 의견 작성란: 화면에서는 안내 글, 비어 있으면 인쇄 안 됨 */
+.pr-write{min-height:22mm;margin-top:3mm;padding:2.5mm 3.5mm;border:.2mm dashed #98a4b3;background:#f7f8fa;line-height:1.6}
+.pr-write:empty::before{content:attr(data-ph);color:#8a94a1}
+
+/* 추진 경과 타임라인: 날짜 · 마름모 점 · 내용 */
+.pr-tl.is-line{border-top:0}
+.pr-tl.is-line td{padding:1.3mm 3mm;border-bottom:.2mm solid #e1e5ea}
+.pr-tl.is-line td:first-child{position:relative;width:34mm;padding-right:5mm;text-align:right}
+.pr-tl.is-line td:first-child::after{content:"";position:absolute;right:-1.3mm;top:50%;width:2.4mm;height:2.4mm;background:var(--pr-navy);transform:translateY(-50%) rotate(45deg);z-index:1}
+.pr-tl.is-line td:nth-child(2){padding-left:5mm;border-left:.4mm solid #b6bfca}
+
+/* 특이사항 */
+.pr-issue{margin-top:3mm;padding:2.5mm 3.5mm;border:.2mm solid var(--pr-line);border-left:1.2mm solid var(--pr-navy);break-inside:avoid}
+.pr-issue h3{font-size:10.5pt;font-weight:700}
+.pr-issue .pr-ul{margin-top:1mm}
+
+/* 사업비·사업별 표 */
+.pr-table{width:100%;margin-top:3.5mm;border-collapse:collapse;font-size:10pt;line-height:1.5;font-variant-numeric:tabular-nums}
+.pr-table caption{caption-side:top;padding-bottom:1.2mm;font-size:10pt;font-weight:700;text-align:left}
+.pr-table caption span{float:right;color:var(--pr-sub);font-size:9pt;font-weight:400}
+.pr-table th,.pr-table td{padding:1.6mm 2mm;border:.2mm solid var(--pr-line);text-align:right}
+.pr-table thead th{background:#e9edf2;border:.2mm solid #b6bfca;color:var(--pr-ink);font-weight:600;line-height:1.25;text-align:center;vertical-align:middle}
+.pr-table tr{break-inside:avoid}
+.pr-table:not(.pr-list){break-inside:avoid}
+.pr-table tr.total td{background:var(--pr-soft);font-weight:700}
+.pr-table tr.total td:first-child{text-align:center}
+.pr-sub td:first-child,.pr-stages td:first-child,.pr-stages td:last-child,.pr-list td:nth-child(2){text-align:left}
+.pr-list td:first-child,.pr-list td:nth-child(3),.pr-stages td:nth-child(2){text-align:center}
+.pr-list td:nth-child(3),.pr-stages td:first-child,.pr-stages td:nth-child(2){white-space:nowrap}
+.pr-list td:nth-child(3){font-size:10pt}
+.pr-stages td:last-child{font-size:10pt;color:#2d3947}
+.pr-pct{display:inline-flex;align-items:center;gap:1.5mm}
+.pr-pct .pr-bar{width:12mm}
+.pr-list td:last-child{text-align:left;white-space:nowrap}
+.pr-dot{display:inline-block;width:2.2mm;height:2.2mm;margin-right:1.6mm;vertical-align:baseline}
+.pr-stackbar{display:flex;gap:.4mm;height:3.2mm;margin-top:3.5mm}
+.pr-stackbar i{display:block;min-width:1mm}
+.pr-note{margin-top:2mm;color:var(--pr-sub);font-size:9pt}
+
+/* 조감도: 지표 띠와 사업 개요 사이, 가로 전체 폭. 그림은 가운데에 두고 남는 양옆은 옅은 회색으로 채워 한쪽만 비어 보이지 않게 한다. */
+.pr-figure{margin:4mm 0 0;break-inside:avoid}
+.pr-figure img{display:block;width:100%;height:68mm;margin:0 auto;object-fit:contain;background:#eef1f5;border:.2mm solid var(--pr-line)}
+.pr-figure figcaption{margin-top:1.5mm;color:var(--pr-sub);font-size:9pt;text-align:center}
+
+
+/* 보고서·슬라이드 글꼴 통일: 화면 전체 제목용 글꼴(Gmarket Sans, !important)이 보고서 안 제목·숫자에 섞이지 않게 맑은 고딕으로 고정 */
+.pr-report,.pr-report *,.rpt-sheet *,.rpt-deck *{font-family:"맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif!important}
+.pr-report h1,.pr-report h2,.pr-report h3,.pr-report h4,.rpt-sheet :is(h1,h2,h3,h4),.rpt-deck :is(h1,h2,h3,h4){letter-spacing:-.03em}
+
+@media print{
+  @page{size:A4 portrait;margin:14mm 16mm 16mm;@bottom-left{content:"2027 전국체전추진단 예산 검토";font:8.5pt "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;color:#5b6673}@bottom-right{content:counter(page) " / " counter(pages);font:8.5pt "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;color:#5b6673}}
+  :root,:root body{background:#fff!important;height:auto!important;min-height:0!important;overflow:visible!important}
+  body>*:not(.rpt-overlay){display:none!important}
+  .rpt-overlay{position:static;display:block;padding:0;background:none}
+  .rpt-dlg{display:block;width:auto;height:auto;max-height:none;border-radius:0;box-shadow:none;background:none;overflow:visible}
+  .rpt-head{display:none}
+  .rpt-preview{overflow:visible;padding:0}
+  .rpt-deck{width:auto;margin:0}
+  .sl{margin:0;box-shadow:none;height:142.3mm}
+  .rpt-sheet{width:auto;min-height:0;margin:0;padding:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .pr-write:empty{display:none}
+  .pr-sec:has(> .pr-write:empty):not(:has(.pr-issue)){display:none}
+}
+
+
+/* ── PPT(16:9, 254×142.875mm) ── */
+.sl{position:relative;display:flex;flex-direction:column;box-sizing:border-box;width:254mm;height:142.875mm;margin:0 auto 8mm;background:#fff;box-shadow:0 2px 12px rgba(20,30,50,.25);overflow:hidden;break-after:page;page-break-after:always}
+.sl:last-child{break-after:auto;page-break-after:auto}
+.sl-head{padding:8mm 11mm 0}
+.sl-sec{color:var(--pr-navy);font-size:8.5pt;font-weight:700;letter-spacing:.08em}
+.sl-head h2{margin-top:1.5mm;padding-bottom:2.5mm;border-bottom:.5mm solid var(--pr-navy);font:700 17pt/1.3 "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;letter-spacing:-.03em;color:#0f1b2d}
+.sl-body{display:flex;flex-direction:column;justify-content:safe center;flex:1;min-height:0;padding:4.5mm 11mm 0;overflow:hidden}
+.sl-foot{display:flex;justify-content:space-between;padding:0 11mm 4mm;color:var(--pr-sub);font-size:8pt}
+.sl.cover{justify-content:center;padding:0 18mm;background:var(--pr-navy);color:#fff}
+.sl .sl-kicker{color:#b9c6d8;font-size:11pt;font-weight:600}
+.sl.cover h1{margin-top:4mm;font:700 30pt/1.3 "맑은 고딕","Malgun Gothic","Noto Sans KR",sans-serif;letter-spacing:-.04em;color:#fff}
+.sl .sl-sub{margin-top:5mm;color:#dbe4f0;font-size:13pt}
+.sl .sl-date{margin-top:14mm;color:#b9c6d8;font-size:10pt}
+.sl-cols{display:grid;grid-template-columns:1fr 1fr;gap:6mm;margin-top:4mm;align-items:start}
+.sl .pr-kpis{margin-top:4mm}
+.sl .pr-hero{margin-top:0;grid-template-columns:62mm 1fr}
+.sl .pr-photo{height:46mm}
+.sl .pr-facts{margin-top:0}
+.sl .pr-facts>div{padding:.9mm 0}
+.sl .pr-flow{margin-top:0}
+.sl .pr-table{margin-top:0}
+.sl .pr-table caption{padding-bottom:1mm}
+.sl .pr-tl.is-line td{padding:1mm 3mm}
+.sl .pr-gantt{margin-top:0;font-size:8.5pt}
+.sl .g-c{min-height:6mm;padding:.8mm 1.2mm}
+.sl .pr-stackbar{margin-top:0}
+.sl .pr-stages{margin-top:2mm}
+.sl .pr-card{margin:0}
+.sl .pr-write{min-height:22mm}
+.sl-asks{display:grid;gap:3mm;margin-bottom:3mm}
+.ask{display:grid;grid-template-columns:10mm 1fr;align-items:center;gap:4mm;padding:3.6mm 5mm;border:.2mm solid var(--pr-line);border-left:1.2mm solid var(--pr-navy)}
+.ask b{color:var(--pr-navy);font-size:17pt}
+.ask span{font-size:11.5pt;font-weight:600;line-height:1.4}
+.sl .pr-list td,.sl .pr-list th{padding:1.3mm 1.6mm}
+
+/* PPT 발표용 도식: 큰 숫자·게이지·타임라인·막대·단계 보드 */
+.sl-head h2{font-size:18pt}
+.sl.cover.has-photo{display:grid;grid-template-columns:57% 43%;padding:0}
+.sl-cover-text{display:flex;flex-direction:column;justify-content:center;padding:0 14mm 0 18mm}
+.sl-cover-photo{position:relative;overflow:hidden}
+.sl-cover-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sl-snap{display:grid;grid-template-columns:100mm 1fr;gap:9mm;align-items:center}
+.sl-snap-photo{height:56mm;overflow:hidden;background:#eef1f5}
+.sl-snap-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.sl-keyfacts{display:grid;gap:4.5mm}
+.sl-keyfacts dt{color:var(--pr-sub);font-size:9.5pt;font-weight:600}
+.sl-keyfacts dd{margin-top:.6mm;font-size:12.5pt;font-weight:700;line-height:1.35;color:#0f1b2d}
+.sl-bignums{display:grid;margin-top:6mm;border-top:.8mm solid var(--pr-navy)}
+.sl-bignums>div{padding:3mm 4mm 0}
+.sl-bignums>div+div{border-left:.2mm solid var(--pr-line)}
+.sl-bignums small{display:block;color:var(--pr-sub);font-size:10pt}
+.sl-bignums b{display:block;margin-top:1mm;font-size:28pt;font-weight:700;line-height:1.15;color:var(--pr-navy);font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl-bignums b.is-txt{font-size:16pt;line-height:1.6;white-space:normal}
+.sl-bignums em,.sl-gauge em{margin-left:1.2mm;font-size:12pt;font-style:normal;font-weight:500;color:var(--pr-sub)}
+.sl-bignums span{display:block;margin-top:.6mm;color:var(--pr-sub);font-size:9pt}
+.sl-gauges{display:grid;grid-template-columns:1fr 1fr;gap:14mm;margin-top:11mm}
+.sl-gauge small{display:block;color:var(--pr-sub);font-size:10.5pt;font-weight:600}
+.sl-gauge b{display:block;margin-top:1mm;font-size:38pt;font-weight:700;line-height:1.1;color:var(--pr-navy);font-variant-numeric:tabular-nums}
+.sl-gauge .pr-stackbar{height:5mm;margin-top:3mm}
+.sl-gauge span{display:block;margin-top:2mm;color:var(--pr-sub);font-size:9.5pt}
+.sl .f-c{min-height:21mm;font-size:11pt}
+.sl .f-c small{font-size:9pt}
+.sl-tl{display:flex;margin-top:8mm}
+.tl-i{flex:1;min-width:0;padding:0 1mm;text-align:center}
+.tl-date{display:flex;align-items:flex-end;justify-content:center;height:10mm;color:var(--pr-navy);font-size:9.5pt;font-weight:700;line-height:1.2}
+.tl-mark{position:relative;height:10mm}
+.tl-mark::before{content:"";position:absolute;left:0;right:0;top:50%;height:.5mm;background:#b6bfca;transform:translateY(-50%)}
+.tl-mark i{position:absolute;left:50%;top:50%;width:3.4mm;height:3.4mm;background:var(--pr-navy);transform:translate(-50%,-50%) rotate(45deg)}
+.tl-i.next .tl-mark i{background:#fff;border:.6mm solid var(--pr-navy)}
+.tl-i.now .tl-mark i{width:5.6mm;height:5.6mm}
+.tl-text{margin-top:2.5mm;min-height:20mm;font-size:9.5pt;line-height:1.4;color:#222}
+.tl-i.now .tl-text{color:var(--pr-navy);font-size:11pt;font-weight:700}
+.sl-mix{margin-top:9mm}
+.sl-bigbar{height:12mm;margin-top:11mm}
+.sl-mix .pr-stackbar{margin-top:2mm;height:7mm}
+.sl-mixlegend{display:grid;gap:4mm;margin-top:6mm}
+.sl-mixlegend small{display:flex;align-items:center;color:var(--pr-sub);font-size:10pt}
+.sl-mixlegend small i{display:inline-block;width:2.6mm;height:2.6mm;margin-right:1.8mm}
+.sl-mixlegend b{display:block;margin-top:1mm;font-size:19pt;font-weight:700;color:var(--pr-navy)}
+.sl-mixlegend span{color:var(--pr-sub);font-size:10pt}
+.sl-barlist{display:grid;gap:0}
+.bl-r{display:grid;grid-template-columns:56mm 1fr 22mm;align-items:center;gap:3mm;padding:1.5mm 0}
+.bl-l{overflow:hidden;font-size:9.5pt;text-overflow:ellipsis;white-space:nowrap}
+.bl-b{display:block;height:4.6mm;background:#eef1f5}
+.bl-b i{display:block;height:100%}
+.bl-v{font-size:9.5pt;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sl-cols2{display:grid;grid-template-columns:1fr 1fr;gap:10mm}
+.sl .pr-ct{margin-bottom:2mm}
+.sl-board{display:grid;gap:3mm;margin-top:6mm}
+.bd-col h4{display:flex;justify-content:space-between;padding:2mm 0 1mm;border-top:1.2mm solid;font-size:10.5pt;font-weight:700}
+.bd-col h4 b{color:var(--pr-navy)}
+.pr-report .bd-c{margin-top:2mm;padding:2.2mm 2.6mm;border:.2mm solid var(--pr-line);border-left:1.2mm solid;font-size:10pt;line-height:1.35}
+.pr-report .bd-more{margin-top:2mm;color:var(--pr-sub);font-size:9pt}
+
+/* PPT 발표용(2차): 요약 카드·사진 모음·점검표·세로 막대·검토 카드 */
+.pr-report .sl figure,.pr-report .sl dl,.pr-report .sl dd{margin:0}
+.sl-sumcards{display:grid;gap:6mm;margin-top:3mm}
+.sc{padding:5mm 5mm 4mm;border:.2mm solid var(--pr-line);border-top:1.2mm solid var(--pr-navy)}
+.sc small{display:block;color:var(--pr-sub);font-size:10.5pt;font-weight:600}
+.sc b{display:block;margin-top:2mm;font-size:34pt;font-weight:700;line-height:1.1;color:var(--pr-navy);font-variant-numeric:tabular-nums}
+.sc em{margin-left:1.5mm;font-size:13pt;font-style:normal;font-weight:500;color:var(--pr-sub)}
+.pr-report .sc p{margin-top:3mm;font-size:11pt;line-height:1.5;color:#222}
+.sl-banner{display:flex;align-items:center;gap:5mm;margin-top:8mm;padding:4mm 6mm;background:var(--pr-navy);color:#fff}
+.sl-banner b{flex:none;font-size:11pt;color:#b9c6d8}
+.sl-banner span{font-size:12.5pt;font-weight:600;line-height:1.4}
+.sl-overview{display:grid;grid-template-columns:112mm 1fr;gap:9mm;align-items:center}
+.ov-photo{height:70mm;overflow:hidden;background:#eef1f5}
+.ov-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.ov-facts{display:grid;gap:5mm}
+.ov-facts dt{color:var(--pr-sub);font-size:9.5pt;font-weight:600}
+.ov-facts dd{margin-top:.6mm;font-size:12.5pt;font-weight:700;line-height:1.35;color:#0f1b2d}
+.sl-chips{display:flex;flex-wrap:wrap;gap:3mm;margin-top:6mm}
+.sl-chips span{padding:2mm 4mm;border:.2mm solid var(--pr-line);font-size:10.5pt;font-weight:600}
+.sl-chips small{margin-right:2.5mm;color:var(--pr-sub);font-size:9pt;font-weight:500}
+.sl-gallery{display:grid;gap:4mm;height:98mm}
+.sl-gallery.g1{grid-template-columns:1fr}
+.sl-gallery.g2{grid-template-columns:1.5fr 1fr}
+.sl-gallery.g3{grid-template-columns:1.55fr 1fr;grid-template-rows:1fr 1fr}
+.sl-gallery.g3 .gl-main{grid-row:1 / span 2}
+.sl-gallery figure{position:relative;overflow:hidden;background:#eef1f5}
+.sl-gallery img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sl-gallery .is-map img{object-fit:contain;background:#fff}
+.sl-gallery figcaption{position:absolute;left:0;bottom:0;padding:1.4mm 3.4mm;background:var(--pr-navy);color:#fff;font-size:9.5pt;font-weight:600}
+.sl-gauges.g3{grid-template-columns:repeat(3,1fr);gap:10mm}
+.sl-split{display:grid;grid-template-columns:1fr 1fr;gap:10mm}
+.sl-split.one{grid-template-columns:1fr}
+.sl-steps{display:grid;gap:2.4mm}
+.st{display:grid;grid-template-columns:27mm 1fr;gap:3mm;align-items:center;padding:2.8mm 3.2mm;border-left:1.2mm solid var(--pr-navy);background:#f3f5f8}
+.st b{color:var(--pr-navy);font-size:10pt;font-variant-numeric:tabular-nums}
+.st span{font-size:10.5pt;line-height:1.4}
+.sl-checks{display:grid;gap:2.4mm}
+.ck{display:grid;grid-template-columns:7mm 1fr auto;align-items:center;gap:3mm;padding:3.2mm 3.4mm;border:.2mm solid var(--pr-line)}
+.ck i{display:grid;place-items:center;width:6mm;height:6mm;border:.4mm solid #98a4b3;color:#fff;font-size:10pt;font-style:normal}
+.ck.on i{background:var(--pr-navy);border-color:var(--pr-navy)}
+.ck span{font-size:11pt;font-weight:700}
+.ck small{color:var(--pr-sub);font-size:9.5pt}
+.sl-cols-chart{display:flex;align-items:flex-end;gap:7mm;height:78mm;padding-top:3mm}
+.cc{display:flex;flex:1;flex-direction:column;align-items:center;height:100%}
+.cc b{margin-bottom:1.6mm;color:var(--pr-navy);font-size:13pt}
+.cc-bar{display:flex;flex:1;align-items:flex-end;width:100%;border-bottom:.4mm solid #98a4b3}
+.cc-bar i{display:block;width:100%}
+.cc small{margin-top:2mm;color:var(--pr-sub);font-size:10pt}
+.sl-split .sl-cols-chart{height:70mm}
+.sl-review{display:grid;gap:5mm}
+.rv{padding:3.6mm 4.6mm;border:.2mm solid var(--pr-line);border-top:1.2mm solid var(--pr-navy)}
+.pr-report .rv h4{margin:0;color:var(--pr-navy);font-size:12pt;font-weight:700}
+.pr-report .rv ul{margin-top:2mm;list-style:none}
+.rv li{position:relative;padding:.6mm 0 .6mm 4mm;font-size:10.5pt;line-height:1.45}
+.rv li::before{content:"";position:absolute;left:.4mm;top:2.7mm;width:1.4mm;height:1.4mm;background:var(--pr-navy)}
+.pr-report .sl-note{margin-top:3mm;color:var(--pr-sub);font-size:9pt}
+.sl-photogrid{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:1fr;gap:3.5mm;height:100mm}
+.sl-photogrid figure{position:relative;overflow:hidden;background:#eef1f5}
+.sl-photogrid img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.sl-photogrid figcaption{position:absolute;left:0;right:0;bottom:0;padding:1.6mm 2.4mm;background:rgba(15,27,45,.84);color:#fff}
+.sl-photogrid figcaption b{display:block;font-size:9.5pt}
+.sl-photogrid figcaption span{display:block;margin-top:.3mm;color:#c9d3e2;font-size:8.5pt}
+.sl.cover.has-photo:has(.sl-cover-mosaic){grid-template-columns:50% 50%}
+.sl-cover-mosaic{display:grid;gap:.8mm}
+.sl-cover-mosaic.m2{grid-template-columns:1fr 1fr}
+.sl-cover-mosaic.m3,.sl-cover-mosaic.m4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.sl-cover-mosaic.m3 img:first-child{grid-row:1 / span 2}
+.sl-cover-mosaic img{display:block;width:100%;height:100%;min-height:0;object-fit:cover}
+@media print{.rpt-deck{width:auto;margin:0}.sl{margin:0;box-shadow:none;height:142.3mm}}
+
+/* 현황 출력·CSV 단추(부서 화면·사업 화면 제목 줄 공통). 금색 테두리 = 주 단추(현황 출력), is-quiet = 보조 단추(CSV). */
+.print-action{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border:1px solid #ffffff4d;border-radius:0;background:#ffffff1f;color:#fff;font:600 14px/1 "Pretendard",sans-serif;letter-spacing:.06em;white-space:nowrap;cursor:pointer;transition:background .2s,border-color .2s}
+.print-action:hover{background:#ffffff33;border-color:#ffffff80}
+.print-action.is-quiet{border-color:#ffffff2e;background:transparent;color:#e4ebf3}
+.print-action.is-quiet:hover{background:#ffffff1a;border-color:#ffffff59;color:#fff}
+.print-action:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.print-action>svg{flex:none}
+.print-action.is-compact{height:34px;padding:0 15px;font-size:13px}
+.pd-detail-eyebrow-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px;margin-bottom:8px}
+.pd-detail-eyebrow-row>.pd-detail-eyebrow{margin:0;white-space:nowrap}
+/* 사업 화면: REPORT 단추는 제목 줄 오른쪽 끝(영문 소제목과 같은 높이)에 둔다 */
+.pd-detail-title-row{position:relative}
+.pd-detail-eyebrow-row>.print-action{position:absolute;top:-12px;right:0;height:30px;padding:0 13px;font-size:12px}
+@media print{.print-action{display:none}}

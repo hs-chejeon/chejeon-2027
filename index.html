@@ -349,7 +349,7 @@ figure.scan img { display: block; width: 100%; height: auto; }
   .oc-dept li, .oc-chips span, .oc-band > .oc-tag { font-size: 9.5px; }
 }
 @media print {
-  @page { size: A4 landscape; margin: 8mm; }
+  @page { size: A4 portrait; margin: 8mm; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body { background: #ffffff; font-size: 12px; }
   body::before, nav.tabs, .print-bar, .chips-row .chips { display: none !important; }
@@ -822,6 +822,35 @@ body.print-all .hero { display: block; }
   .k4-bar h1 { color: var(--ink); margin: 0 0 6px; }
   .k4-sheet { background: #FFFFFF; padding: 0; border-radius: 0; }
 }
+
+/* 데이터 현행화 창 (2026-12-11) */
+.ud-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(30, 29, 24, .45); }
+.ud-dlg { width: min(720px, 100%); max-height: 100%; overflow: auto; padding: 24px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 24px 64px rgba(30, 29, 24, .25); word-break: keep-all; outline: 0; }
+.ud-head { display: flex; align-items: center; gap: 12px; }
+.ud-head h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 700; color: var(--ink); }
+.ud-x { margin-left: auto; display: inline-flex; align-items: center; height: 36px; font: inherit; font-size: 15px; line-height: 1; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink-2); cursor: pointer; }
+.ud-now { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 20px 0 0; font-size: 16px; line-height: 24px; }
+.ud-now dt { font-weight: 700; color: var(--ink-2); }
+.ud-now dd { margin: 0; color: var(--ink); }
+.ud-now small { margin-left: 6px; font-size: 14px; color: var(--muted); }
+.ud-step { display: flex; align-items: center; gap: 16px; margin-top: 20px; }
+.ud-file { position: relative; display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 1px solid var(--navy); border-radius: 8px; background: var(--navy); color: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+.ud-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.ud-link { font: inherit; font-size: 15px; padding: 0; border: 0; background: none; color: var(--ink-2); text-decoration: underline; cursor: pointer; }
+.ud-msg { margin: 12px 0 0; font-size: 15px; color: var(--ink-2); }
+.ud-msg:empty { display: none; }
+.ud-msg.err { color: #C92A2A; font-weight: 600; }
+.ud-result h3 { margin: 20px 0 8px; font-size: 17px; line-height: 24px; font-weight: 700; color: var(--ink); }
+.ud-result h3 small { margin-left: 8px; font-size: 14px; font-weight: 400; color: var(--ink-2); }
+.ud-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 16px; line-height: 22px; }
+.ud-table th, .ud-table td { padding: 7px 10px; border: 1px solid var(--line); }
+.ud-table th { background: var(--bg); font-weight: 600; text-align: center; }
+.ud-table td { font-weight: 500; }
+.ud-table td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.ud-note { margin: 12px 0 0; padding: 10px 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; font-size: 15px; line-height: 22px; color: var(--ink-2); }
+.ud-actions { display: flex; justify-content: flex-end; margin-top: 16px; }
+.ud-primary { display: inline-flex; align-items: center; font: inherit; font-size: 16px; font-weight: 600; line-height: 1; height: 44px; padding: 0 22px; border: 1px solid var(--navy); border-radius: 8px; background: var(--navy); color: #fff; cursor: pointer; }
+@media print { .ud-overlay { display: none !important; } }
 </style>
 
 <div class="wrap">
@@ -1281,7 +1310,9 @@ function bindBook() {
 
 // 인쇄: 클로드 링크 화면(다른 창 안에 들어간 화면)에서는 브라우저가 인쇄를 막으므로, 파일로 직접 연 경우에만 버튼을 보인다.
 const CAN_PRINT = (() => { try { return window.self === window.top; } catch (e) { return false; } })();
-const PRINT_BAR = CAN_PRINT ? `<div class="print-bar"><button type="button" class="print-btn" data-print="one"><span class="tt">이 화면 인쇄</span></button><button type="button" class="print-btn" data-print="all"><span class="tt">전체 탭 인쇄</span></button></div>` : '';
+// 화면 단추 줄: 보고서 작성(모든 화면) · 데이터 현행화(엑셀로 바뀌는 화성시 예산 화면만). 인쇄 단추는 삭제(2026-12-11 사용자: 인쇄 창 대신 보고서, A4 세로)
+const UPDATABLE = ['summary', 'ops'];
+const printBar = (key) => `<div class="print-bar"><button type="button" class="print-btn act-btn" data-act="report"><span class="tt">보고서 작성</span></button>${UPDATABLE.includes(key) ? '<button type="button" class="print-btn act-btn" data-act="update"><span class="tt">데이터 현행화</span></button>' : ''}</div>`;
 let printing = false;
 function printAll() {
   const current = (document.querySelector('.tab[aria-selected="true"]') || {}).dataset?.key;
@@ -1298,7 +1329,7 @@ document.addEventListener('click', (e) => {
 function show(key) {
   if (BOOK_KEYS.includes(key)) { bookSub = key; key = 'book'; }
   const p = PANELS.find((x) => x.key === key) || PANELS[0];
-  $('#panels').innerHTML = `${PRINT_BAR}<section class="panel" id="panel-${p.key}" role="tabpanel">${p.html}</section>`;
+  $('#panels').innerHTML = `${printBar(p.key)}<section class="panel" id="panel-${p.key}" role="tabpanel">${p.html}</section>`;
   document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.key === p.key)));
   document.body.dataset.tab = p.key;
   { const nav = $('#tabs'), on = nav.querySelector('.tab[aria-selected="true"]'); if (on && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = on.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2; }  // 폰: 고른 탭이 탭 줄 가운데 보이게
@@ -1354,6 +1385,347 @@ function bindSearch() {
     inp.addEventListener('input', () => filterRows(box, inp.value));
   });
 }
+
+// ── 데이터 현행화 · 보고서 작성 단추 (2026-12-11) ──
+// 데이터 현행화: '조건별 세출예산 조회(조정)' 엑셀을 올리면 추진단 세부사업·통계목(FINAL27), 타부서 예산(summary.other),
+//   재원별·성질별 표의 2027 열을 다시 계산해 이 브라우저(localStorage)에 저장한다. 다시 열어도 유지, '현행화 지우기'로 기본 자료 복귀.
+//   그대로 두는 것: 2025·2026 예산, 2027 국비·도비(시비 = 계 − 국비 − 도비), 세부내역(백만원)·분야별 예산(총괄)의 대응 자료, 김해시 자료.
+// 보고서 작성: 주요투자사업 대시보드 보고서 서식(남색 머리 → 지표 띠 → 번호 소제목 → 표 → 검토의견), 글을 눌러 고친 뒤 HWPX·HTML·PDF.
+//   한글 저장(report/report-hwpx.js)과 서식(report/print-report.css)은 주요투자사업 대시보드 것을 그대로 가져옴.
+const UPD_KEY = 'chejeon.update.v1';
+const nOf = (v) => Number(String(v ?? '').replace(/[^\d.-]/g, '')) || 0;
+const f0 = (v) => Math.round(v).toLocaleString();
+const fD = (v) => (v < 0 ? '△' + f0(-v) : f0(v));
+const BASE27 = JSON.parse(JSON.stringify(FINAL27));
+const TEAM_DEPT = '전국체전추진단';
+const OTHER_RE = /전국체전|전국\(장애인\)체육대회|전국체육대회|전국장애인체육대회/;
+const CODE = { 사무관리비: '201-01', 공공운영비: '201-02', 행사운영비: '201-03', 국내여비: '202-01', 국외여비: '202-03', 시책추진업무추진비: '203-03', 부서운영업무추진비: '203-04', 행사실비지원금: '301-09', 민간경상사업보조: '307-02', 민간행사사업보조: '307-04', 공기관등에대한경상적위탁사업비: '308-13', 시설비: '401-02', 시설부대비: '401-03', 감리비: '401-04', 자산및물품취득비: '405-01' };
+BASE27.biz.forEach((b) => b.i.forEach(([c, nm]) => { CODE[nm] = c; }));
+const normName = (s) => String(s || '').replace(/\s+/g, '');
+
+// 엑셀 → 현행화 자료. 첫 시트, 머리 줄에서 열 이름으로 열을 찾는다(열 순서가 바뀌어도 읽힘).
+function parseBudgetSheet(aoa) {
+  const hi = aoa.findIndex((r) => r && r.includes('부서명') && r.includes('조정산출근거'));
+  if (hi < 0) throw new Error('머리 줄(부서명·조정산출근거)을 찾지 못했습니다. 조건별 세출예산 조회(조정) 엑셀인지 확인해 주세요.');
+  const H = aoa[hi].map((h) => String(h ?? '').trim());
+  const col = (re) => H.findIndex((h) => re.test(h));
+  const C = { dept: col(/^부서명$/), biz: col(/^세부사업명$/), stat: col(/^통계목명$/), calc: col(/^조정산출근거$/), amt: col(/^\d{4}년\s*예산액$/), year: col(/^회계연도$/), kind: col(/^예산구분$/) };
+  if ([C.dept, C.biz, C.stat, C.calc, C.amt].some((i) => i < 0)) throw new Error('필요한 열(부서명·세부사업명·통계목명·조정산출근거·예산액)이 없습니다.');
+  const rows = aoa.slice(hi + 1).filter((r) => r && r[C.dept] && String(r[C.calc] ?? '').trim().startsWith('○')).map((r) => ({
+    dept: String(r[C.dept]).trim(), biz: String(r[C.biz] ?? '').trim(), stat: String(r[C.stat] ?? '').trim(),
+    calc: String(r[C.calc]).trim().replace(/^○\s*/, ''), amt: nOf(r[C.amt]),
+  }));
+  const yearLbl = `${C.year >= 0 ? aoa[hi + 2]?.[C.year] ?? '' : ''} ${C.kind >= 0 ? aoa[hi + 2]?.[C.kind] ?? '' : ''}`.trim();
+  // 추진단: 세부사업 → 통계목(같은 이름은 한 줄) → 산출근거 줄
+  const bizMap = new Map();
+  rows.filter((r) => r.dept === TEAM_DEPT).forEach((r) => {
+    if (!bizMap.has(r.biz)) bizMap.set(r.biz, new Map());
+    const items = bizMap.get(r.biz);
+    if (!items.has(r.stat)) items.set(r.stat, { a: 0, lines: [] });
+    const it = items.get(r.stat); it.a += r.amt; it.lines.push(`${r.calc} ${f0(r.amt)}`);
+  });
+  if (!bizMap.size) throw new Error('전국체전추진단 예산 줄이 없습니다.');
+  const biz = [...bizMap.entries()].map(([n, items]) => {
+    const old = BASE27.biz.find((b) => normName(b.n) === normName(n));
+    const i = [...items.entries()].map(([nm, it]) => {
+      const oi = old?.i.find((x) => x[1] === nm);
+      return [CODE[nm] || '', nm, it.a, oi ? oi[3] : 0, it.lines.join('\n')];
+    }).sort((x, y) => x[0].localeCompare(y[0]));
+    const b = { n: old ? old.n : n, a: i.reduce((s, x) => s + x[2], 0), p: old ? old.p : 0, i };
+    if (old?.f) b.f = old.f;
+    return b;
+  });
+  // 타부서: 산출근거나 세부사업명에 전국체전이 들어간 ○ 줄, 부서·세부사업별 한 줄(엑셀 순서 = 직제순). 읍·면·동은 한 줄로 묶음
+  const isEmd = (d) => /[읍면동]$/.test(d);
+  const groups = new Map();
+  rows.filter((r) => r.dept !== TEAM_DEPT && (OTHER_RE.test(r.calc) || OTHER_RE.test(r.biz))).forEach((r) => {
+    const k = isEmd(r.dept) ? '#emd' : `${r.dept}|${r.biz}`;
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(r);
+  });
+  // 읍·면·동 묶음 줄은 맨 뒤(각 구 부서 다음)
+  const other = [...groups.entries()].sort((a, b) => (a[0] === '#emd') - (b[0] === '#emd')).map(([k, list]) => {
+    const sum = list.reduce((s, r) => s + r.amt, 0);
+    if (k !== '#emd') return [list[0].dept, list[0].biz, f0(sum), list.length > 1 ? list.map((r) => `${r.calc} ${f0(r.amt)}`).join(' / ') : list[0].calc];
+    const top = (arr) => [...arr.reduce((m, v) => m.set(v, (m.get(v) || 0) + 1), new Map()).entries()].sort((a, b) => b[1] - a[1])[0][0];
+    const by = new Map(); list.forEach((r) => by.set(r.dept, (by.get(r.dept) || 0) + r.amt));
+    const part = (lbl, ds) => {
+      if (!ds.length) return '';
+      const vs = ds.map((d) => by.get(d));
+      return vs.every((v) => v === vs[0]) ? `${lbl} ${ds.length}개소 각 ${f0(vs[0])}` : `${lbl} ${ds.length}개소 계 ${f0(vs.reduce((a, b) => a + b, 0))}`;
+    };
+    const ds = [...by.keys()];
+    const p1 = part('읍·면', ds.filter((d) => /[읍면]$/.test(d))), p2 = part('동', ds.filter((d) => /동$/.test(d)));
+    return [`${ds.length}개 읍·면·동`, top(list.map((r) => r.biz)), f0(sum), [top(list.map((r) => r.calc)), p1, p2].filter(Boolean).join(' / ')];
+  });
+  const total = biz.reduce((s, b) => s + b.a, 0);
+  const basic = biz.filter((b) => /기본경비/.test(b.n)).reduce((s, b) => s + b.a, 0);
+  const fac = biz.filter((b) => !/기본경비/.test(b.n)).reduce((s, b) => s + b.i.filter((x) => x[1] === '시설비').reduce((t, x) => t + x[2], 0), 0);
+  return { biz, total, basic, fac, other, otherTotal: other.reduce((s, r) => s + nOf(r[2]), 0), label: yearLbl };
+}
+
+// 현행화 자료를 화면 자료에 덮어쓴다(표를 그리기 전에 부름)
+function applyUpdate(u) {
+  FINAL27.biz = u.biz;
+  FINAL27.total = [u.total, BASE27.total[1]];
+  FINAL27.src = `${u.file} (${u.date} 현행화)`;
+  const S = DATA.summary;
+  S.other = [S.other[0], ['계', '', f0(u.otherTotal), ''], ...u.other];
+  const setYearCol = (tbl, vals) => {  // tbl: [머리, 줄…], vals: {줄 이름: 2027 값}
+    const ci = tbl[0].indexOf('2027'), ti = tbl[0].indexOf('총계');
+    tbl.slice(1).forEach((r) => {
+      if (!(r[0] in vals)) return;
+      r[ci] = f0(vals[r[0]]);
+      if (ti >= 0) r[ti] = f0(tbl[0].reduce((s, h, j) => (/^\d{4}$/.test(h) ? s + nOf(r[j]) : s), 0));
+    });
+  };
+  const yr = Object.fromEntries(S.year.slice(1).map((r) => [r[0], nOf(r[S.year[0].indexOf('2027')])]));
+  setYearCol(S.year, { 계: u.total, 시비: u.total - (yr['국비'] || 0) - (yr['도비'] || 0) });
+  setYearCol(S.kind, { 계: u.total, '대회 운영비': u.total - u.fac - u.basic, 시설비: u.fac, 기본경비: u.basic });
+  S.raw.y['2027'] = u.total;
+  S.raw.total = Object.values(S.raw.y).reduce((a, b) => a + b, 0);
+  S.kind.slice(2).forEach((r) => { S.raw.kind[r[0]] = nOf(r[S.kind[0].indexOf('총계')]); });
+}
+let UPDATE = null;
+try { UPDATE = JSON.parse(localStorage.getItem(UPD_KEY) || 'null'); if (UPDATE) applyUpdate(UPDATE); } catch (e) { UPDATE = null; }
+
+function loadScript(src) {
+  return new Promise((ok, no) => {
+    if (document.querySelector(`script[src="${src}"]`)) return ok();
+    const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error(`${src}을 불러오지 못했습니다.`)); document.head.appendChild(s);
+  });
+}
+
+// 현행화 창
+function openUpdate() {
+  const cur = { team: FINAL27.total[0], other: nOf(DATA.summary.other[1][2]), fac: nOf(DATA.summary.kind.find((r) => r[0] === '시설비')?.[DATA.summary.kind[0].indexOf('2027')]) };
+  const ov = document.createElement('div');
+  ov.className = 'ud-overlay';
+  ov.innerHTML = `<div class="ud-dlg" role="dialog" aria-modal="true" aria-labelledby="ud-title" tabindex="-1">
+    <div class="ud-head"><h2 id="ud-title">데이터 현행화</h2><button type="button" class="ud-x" aria-label="닫기">닫기</button></div>
+    <dl class="ud-now"><dt>지금 화면</dt><dd>${UPDATE ? `${esc(UPDATE.file)} <small>${esc(UPDATE.date)} 현행화</small>` : `기본 자료 <small>${esc(BASE27.src)}</small>`}</dd>
+      <dt>올릴 자료</dt><dd>조건별 세출예산 조회(조정) 엑셀(.xlsx)</dd></dl>
+    <div class="ud-step"><label class="ud-file"><input type="file" accept=".xlsx,.xls"><span>엑셀 파일 선택</span></label>${UPDATE ? '<button type="button" class="ud-link" data-act="reset">현행화 지우기(기본 자료로)</button>' : ''}</div>
+    <p class="ud-msg" role="status"></p>
+    <div class="ud-result"></div>
+  </div>`;
+  document.body.appendChild(ov);
+  const dlg = ov.querySelector('.ud-dlg'), msg = ov.querySelector('.ud-msg'), out = ov.querySelector('.ud-result');
+  const close = () => { ov.remove(); window.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  window.addEventListener('keydown', onKey);
+  ov.addEventListener('mousedown', (e) => { if (e.target === ov) close(); });
+  ov.querySelector('.ud-x').addEventListener('click', close);
+  dlg.focus();
+  ov.querySelector('[data-act="reset"]')?.addEventListener('click', () => {
+    if (!confirm('현행화한 값을 지우고 기본 자료로 되돌립니다. 계속할까요?')) return;
+    localStorage.removeItem(UPD_KEY); location.reload();
+  });
+  ov.querySelector('input[type=file]').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0]; if (!file) return;
+    msg.textContent = '읽는 중…'; msg.classList.remove('err'); out.innerHTML = '';
+    try {
+      await loadScript('report/xlsx.full.min.js');
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const aoa = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: null });
+      const d = new Date();
+      const u = { ...parseBudgetSheet(aoa), file: file.name, date: `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.` };
+      msg.textContent = '';
+      const line = (k, a, b) => `<tr><td>${k}</td><td class="num">${f0(a)}</td><td class="num"><b>${f0(b)}</b></td><td class="num">${a === b ? '-' : fD(b - a)}</td></tr>`;
+      const oldBiz = new Map(FINAL27.biz.map((b) => [normName(b.n), b.a]));
+      const newBiz = new Map(u.biz.map((b) => [normName(b.n), b]));
+      const changed = [
+        ...u.biz.filter((b) => oldBiz.get(normName(b.n)) !== b.a).map((b) => [b.n, oldBiz.get(normName(b.n)) || 0, b.a]),
+        ...FINAL27.biz.filter((b) => !newBiz.has(normName(b.n))).map((b) => [b.n, b.a, 0]),
+      ];
+      out.innerHTML = `
+        <h3>바뀌는 값 <small>${u.label ? esc(u.label) + ' · ' : ''}단위: 천원</small></h3>
+        <table class="ud-table"><colgroup><col style="width:34%"><col><col><col></colgroup>
+          <thead><tr><th>구분</th><th>지금 화면</th><th>새 값</th><th>증감</th></tr></thead>
+          <tbody>${line('추진단 2027 계', cur.team, u.total)}${line('추진단 2027 시설비', cur.fac, u.fac)}${line('타부서 2027 계', cur.other, u.otherTotal)}
+            <tr><td>추진단 세부사업</td><td class="num">${FINAL27.biz.length}개</td><td class="num"><b>${u.biz.length}개</b></td><td class="num">${u.biz.length === FINAL27.biz.length ? '-' : fD(u.biz.length - FINAL27.biz.length)}</td></tr>
+            <tr><td>타부서 사업</td><td class="num">${DATA.summary.other.length - 2}건</td><td class="num"><b>${u.other.length}건</b></td><td class="num">${u.other.length === DATA.summary.other.length - 2 ? '-' : fD(u.other.length - DATA.summary.other.length + 2)}</td></tr></tbody></table>
+        ${changed.length ? `<h3>금액이 바뀌는 세부사업 <small>${changed.length}개</small></h3>
+        <table class="ud-table"><colgroup><col style="width:46%"><col><col><col></colgroup><thead><tr><th>세부사업</th><th>지금 화면</th><th>새 값</th><th>증감</th></tr></thead>
+          <tbody>${changed.map(([n, a, b]) => line(esc(n), a, b)).join('')}</tbody></table>` : '<p class="ud-note">추진단 세부사업별 금액 변동 없음</p>'}
+        <p class="ud-note">그대로 두는 것: 2025·2026 예산, 2027 국비·도비(시비 = 계 − 국비 − 도비), 세부내역(백만원)·분야별 예산(총괄) 표, 김해시 자료</p>
+        <div class="ud-actions"><button type="button" class="ud-primary">화면에 반영</button></div>`;
+      out.querySelector('.ud-primary').addEventListener('click', () => {
+        try { localStorage.setItem(UPD_KEY, JSON.stringify(u)); } catch (err) { msg.textContent = `저장하지 못했습니다: ${err.message}`; msg.classList.add('err'); return; }
+        location.reload();
+      });
+    } catch (err) { msg.textContent = String(err.message || err); msg.classList.add('err'); }
+  });
+}
+
+// ── 보고서 본문(주요투자사업 보고서 서식의 조각) ──
+const R = {
+  today() { const d = new Date(); return `${d.getFullYear()}. ${d.getMonth() + 1}. ${d.getDate()}.`; },
+  cover: (kicker, title) => `<header class="pr-cover"><div class="pr-cover-l"><p class="pr-kicker">${esc(kicker)}</p><h1>${esc(title)}</h1></div><div class="pr-aside"><small>작성일</small><b>${R.today()}</b><span>${UPDATE ? `${esc(UPDATE.date)} 현행화 자료` : '2027 본예산(안) 기준'}</span></div></header>`,
+  kpis: (items) => `<dl class="pr-kpis" style="grid-template-columns:repeat(${items.length},1fr)">${items.map(([l, v, u, s]) => `<div><dt>${esc(l)}</dt><dd>${esc(v)}${u ? `<small>${esc(u)}</small>` : ''}</dd>${s ? `<p>${esc(s)}</p>` : ''}</div>`).join('')}</dl>`,
+  sec: (no, title, body) => `<section class="pr-sec"><h2><b>${no}</b>${esc(title)}</h2>${body}</section>`,
+  note: (t) => (t ? `<p class="pr-note">※ ${esc(t)}</p>` : ''),
+  ul: (lines) => (lines.length ? `<ul class="pr-ul">${lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''),
+  write: (hint) => `<div class="pr-write" data-ph="${esc(hint)}"></div>`,
+  // 표: 숫자 열은 오른쪽, 짧은 이름 첫 열은 가운데, 긴 글은 왼쪽. 첫 칸이 '계'인 줄은 합계 줄(회색)
+  table(cap, unit, head, rows, cols) {
+    const width = Math.max(head.length, ...rows.map((r) => r.length));
+    const numCol = Array.from({ length: width }, (_, i) => rows.some((r) => isNum(r[i] ?? '')) && rows.every((r) => { const v = String(r[i] ?? '').trim(); return !v || v === '-' || isNum(v) || /^[△-]?[\d,.]+$/.test(v); }));
+    const shortFirst = rows.every((r) => String(r[0] ?? '').length <= 12);
+    const al = (i) => (numCol[i] ? 'right' : i === 0 && shortFirst ? 'center' : 'left');
+    return `<table class="pr-table">${cap ? `<caption>${esc(cap)}${unit ? `<span>(단위: ${esc(unit)})</span>` : ''}</caption>` : ''}${cols ? `<colgroup>${cols.map((w) => `<col style="width:${w}%">`).join('')}</colgroup>` : ''}
+      <thead><tr>${head.map((h) => `<th>${esc(h)}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map((r) => `<tr${String(r[0] ?? '').trim() === '계' ? ' class="total"' : ''}>${Array.from({ length: width }, (_, i) => `<td style="text-align:${String(r[0] ?? '').trim() === '계' && i === 0 ? 'center' : al(i)}${/\n/.test(r[i] ?? '') ? ';white-space:pre-line' : ''}">${esc(r[i] ?? '')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+  },
+  // 화면에 그려진 표(thead·tbody)를 그대로 옮김: 조직도처럼 자료가 화면 코드 안에만 있는 경우
+  domRows(t) { return { head: [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim()), rows: [...t.querySelectorAll('tbody tr')].map((tr) => [...tr.cells].map((td) => td.textContent.trim())) }; },
+};
+const eok = (v) => (Math.round(v / 10000) / 10).toLocaleString(undefined, { minimumFractionDigits: 1, maximumFractionDigits: 1 });  // 천원 → 억원
+const KICK = '2027 전국체전 예산 검토';
+
+const REPORTS = {
+  summary() {
+    const S = DATA.summary, F = FINAL27;
+    const other = nOf(S.other[1][2]), fac = S.raw.kind['시설비'] ?? 0;
+    const fac27 = nOf(S.kind.find((r) => r[0] === '시설비')?.[S.kind[0].indexOf('2027')]);
+    let no = 0;
+    return R.cover(`${KICK}  |  화성시 예산 총괄`, '화성시 전국체전 예산 현황')
+      + R.kpis([
+        ['추진단 예산(2025~2027)', eok(S.raw.total), '억원', `시설비 ${eok(fac)}억원`],
+        ['2027 추진단 예산', eok(F.total[0]), '억원', `세부사업 ${F.biz.length}개`],
+        ['2027 타부서 예산', eok(other), '억원', `${S.other.length - 2}건`],
+        ['2027 시설비 비중', (fac27 / F.total[0] * 100).toFixed(1), '%', `시설비 ${eok(fac27)}억원`],
+      ])
+      + R.sec(++no, '연도별 예산', R.table('재원별', '천원', S.year[0], S.year.slice(1), [20, 20, 20, 20, 20]) + R.table('성질별', '천원', S.kind[0], S.kind.slice(1), [20, 20, 20, 20, 20]))
+      + R.sec(++no, '2027 추진단 세부사업별 예산', R.table('', '천원', ['세부사업', '2027 예산액', '2026 본예산', '증감'],
+        [['계', f0(F.total[0]), f0(F.total[1]), fD(F.total[0] - F.total[1])], ...F.biz.map((b) => [b.n, f0(b.a), b.p ? f0(b.p) : '-', fD(b.a - b.p)])], [46, 18, 18, 18])
+        + R.note(`자료: ${F.src}`))
+      + R.sec(++no, '2027 타부서 전국체전 관련 예산', R.table('', '천원', S.other[0], S.other.slice(1), [16, 26, 12, 46])
+        + R.note('타부서 예산: 산출근거·세부사업명에 전국체전이 명시된 다른 부서 예산'))
+      + R.sec(++no, '종합 검토 의견', R.write('편성 쟁점·조치 필요사항·건의사항을 입력하세요(비워 두면 인쇄되지 않습니다).'));
+  },
+  ops() {
+    const src = DATA.ops;
+    const kimSum = [...new Map(src.filter((r) => r[8]).map((r) => [r[8], r[9]])).values()].reduce((a, b) => a + b, 0);
+    const hsSum = src.reduce((a, r) => a + (r[10] || 0), 0) + [...new Map(src.filter((r) => r[11]).map((r) => [r[11], r[12]])).values()].reduce((a, b) => a + b, 0);
+    const seen = new Set();
+    let prev = '';
+    const rows = src.map((r) => {
+      const k = r[8]; const kim = k && seen.has(k) ? '-' : r[4]; if (k) seen.add(k);
+      const g = r[0] === prev ? '' : r[0]; prev = r[0];
+      return [g, r[1], kim, r[6], r[7]];
+    });
+    const notes = [...document.querySelectorAll('#panel-ops .notes p')].map((p) => p.textContent.replace(/^※\s*/, ''));
+    let no = 0;
+    return R.cover(`${KICK}  |  분야별 예산(총괄)`, '분야별 예산 비교: 화성시·김해시')
+      + R.kpis([
+        ['2027 화성시 계', eok(hsSum), '억원', '전국체전추진단 예산'],
+        ['2024 김해시 계', eok(kimSum), '억원', '김해 백서 기준'],
+        ['분야', String(new Set(src.map((r) => r[0])).size), '개', `세부 항목 ${src.length}개`],
+      ])
+      + R.sec(++no, '분야별 예산', R.table('', '천원', ['분야', '항목', '2024 김해시', '2027 화성시', '2027 화성시 산출내역'], [['계', '', f0(kimSum), f0(hsSum), ''], ...rows], [11, 15, 15, 13, 46])
+        + notes.map(R.note).join(''))
+      + R.sec(++no, '종합 검토 의견', R.write('분야별 비교 쟁점·조치 필요사항을 입력하세요(비워 두면 인쇄되지 않습니다).'));
+  },
+  kimbud() {
+    const S = DATA.summary;
+    const yr = [S.gimhae[1], ...S.gimhae.slice(2).filter((r) => /^\d{4}$/.test(r[0]))];
+    const yhead = ['구분', '계', ...yr.slice(1).map((r) => r[0])];
+    const ybody = S.gimhae[0].slice(1).map((name, j) => [name, ...yr.map((r) => r[j + 1] || '-')]);
+    const team = nOf(S.kimteam[1][1]), other = nOf(S.kimother[1][2]);
+    let no = 0;
+    return R.cover(`${KICK}  |  김해시 예산`, '2024 김해시 전국체전 예산 현황')
+      + R.kpis([
+        ['시 전체 예산(2018~2024)', (nOf(S.gimhae[1][1]) / 100).toLocaleString(undefined, { maximumFractionDigits: 1 }), '억원', '백서 p.83'],
+        ['추진단 예산(2022~2024)', eok(team), '억원', ''],
+        ['타부서 예산(2022~2024)', eok(other), '억원', `${S.kimother.length - 2}건`],
+      ])
+      + R.sec(++no, '추진단 사업별 예산', R.table('', '천원', S.kimteam[0], S.kimteam.slice(1), [32, 17, 17, 17, 17]))
+      + R.sec(++no, '시 전체 총괄 예산(2018~2024)', R.table('연도별', '백만원', yhead, ybody)
+        + R.table('사업별', '백만원', ['사업', ...S.gimhae[0].slice(1)], [['계', ...S.gimhae[1].slice(1)], ...S.gimhae.slice(2).filter((r) => !/^\d{4}$/.test(r[0]))], [36, 16, 16, 16, 16])
+        + R.note('시 전체 총괄 예산: 2024 김해시 전국체전 백서 p.83 예산 현황(추진단·타부서 예산 전체)'))
+      + R.sec(++no, '타부서 사업(2022~2024)', R.table('', '천원', S.kimother[0], S.kimother.slice(1), [8, 30, 12, 50]))
+      + R.sec(++no, '종합 검토 의견', R.write('화성시 편성에 참고할 사항을 입력하세요(비워 두면 인쇄되지 않습니다).'));
+  },
+  book() {
+    const a = DATA.areas.find((x) => x.key === bookSub) || DATA.areas[0];
+    let no = 0;
+    return R.cover(`${KICK}  |  김해 백서 · ${a.name}`, a.title.replace(/,\s*2024\)$/, ')'))
+      + a.sections.map((s) => R.sec(++no, s.title.replace(/^\d+\.\s*/, '').replace(/\s*\([^()]*p\.[^()]*\)\s*$/, ''),
+        (s.rows.length || s.head.length ? R.table('', unitOf(s.title), s.head, s.rows) : '') + (Array.isArray(s.notes) ? s.notes : s.notes ? [s.notes] : []).map(R.note).join(''))).join('')
+      + R.note(a.source)
+      + R.sec(++no, '화성시 적용 검토 의견', R.write('화성시 대회 준비에 적용할 사항을 입력하세요(비워 두면 인쇄되지 않습니다).'));
+  },
+  org() {
+    const p = $('#panel-org');
+    const boxes = [...p.querySelectorAll('.oc-lv .oc-box')].map((b) => [b.querySelector('h3')?.textContent.trim(), ...[...b.querySelectorAll(':scope > .sub')].map((x) => x.textContent.trim())].filter(Boolean).join(': '));
+    const depts = [...p.querySelectorAll('.oc-dept')].map((d) => {
+      const lis = [...d.querySelectorAll('li')].map((li) => li.textContent.trim());
+      const small = d.querySelector('small')?.textContent.trim() || '';
+      return [d.querySelector('b')?.textContent.trim(), small.replace(/\s*·\s*\d+팀$/, ''), (small.match(/(\d+)팀$/) || [])[1] || String(lis.length), lis.join(', ')];
+    });
+    const sum = p.querySelector('.oc-sum table');
+    const st = sum ? R.domRows(sum) : null;
+    let no = 0;
+    return R.cover(`${KICK}  |  조직도`, '화성시 전국체전 추진 조직')
+      + R.sec(++no, '추진 체계', R.ul(boxes))
+      + (st ? R.sec(++no, '집행부 구성', R.table('', '개', st.head, st.rows)) : '')
+      + R.sec(++no, '부별 구성', R.table('', '', ['부', '소관', '팀 수', '팀'], depts, [16, 22, 8, 54]))
+      + R.sec(++no, '종합 검토 의견', R.write('조직 운영 관련 검토 사항을 입력하세요(비워 두면 인쇄되지 않습니다).'));
+  },
+};
+
+// 보고서 작성 창: 주요투자사업 대시보드 ReportDialog와 같은 짜임(REPORT · 되돌리기 · HWPX 저장 · HTML 내보내기 · PDF·인쇄)
+async function openReport(key) {
+  const make = REPORTS[key]; if (!make) return;
+  let css = document.getElementById('rpt-css');
+  if (!css) { css = document.createElement('link'); css.id = 'rpt-css'; css.rel = 'stylesheet'; css.href = 'report/print-report.css'; document.head.appendChild(css); }
+  const ov = document.createElement('div');
+  ov.className = 'rpt-overlay';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', '보고서 편집');
+  ov.innerHTML = `<div class="rpt-dlg"><header class="rpt-head"><h2>REPORT</h2><p>글을 눌러 바로 고칠 수 있습니다. HWPX로 저장하면 한글에서 다시 편집합니다.</p>
+      <button type="button" class="rpt-btn" data-a="undo">되돌리기</button><button type="button" class="rpt-btn is-main" data-a="hwpx">HWPX 저장</button><button type="button" class="rpt-btn is-main" data-a="html">HTML 내보내기</button><button type="button" class="rpt-btn is-main" data-a="print">PDF · 인쇄</button>
+      <button type="button" class="rpt-close" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button></header>
+    <div class="rpt-preview"><div class="rpt-sheet" contenteditable="true" spellcheck="false"><article class="pr-report">${make()}</article></div></div></div>`;
+  document.body.appendChild(ov);
+  const sheet = ov.querySelector('.rpt-sheet');
+  const title = () => sheet.querySelector('h1')?.textContent.trim() || '보고서';
+  const before = document.title; document.title = `${title()} 보고서`;
+  const close = () => { ov.remove(); css.remove(); document.title = before; window.removeEventListener('keydown', onKey); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  window.addEventListener('keydown', onKey);
+  ov.querySelector('.rpt-close').addEventListener('click', close);
+  ov.querySelector('[data-a="undo"]').addEventListener('mousedown', (e) => e.preventDefault());
+  ov.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-a]'); if (!b) return;
+    const a = b.dataset.a;
+    if (a === 'undo') { if (!sheet.contains(document.activeElement)) sheet.focus({ preventScroll: true }); document.execCommand('undo'); return; }
+    if (a === 'print') {  // A4 세로 고정: 화면 쪽 설정보다 나중에 넣어 이긴다
+      const pg = document.createElement('style'); pg.textContent = '@page{size:A4 portrait;margin:14mm 16mm 16mm}'; document.head.appendChild(pg);
+      window.addEventListener('afterprint', () => pg.remove(), { once: true });
+      window.print(); return;
+    }
+    b.disabled = true; const label = b.textContent; b.textContent = '만드는 중…';
+    try {
+      if (a === 'hwpx') { await loadScript('report/report-hwpx.js'); await window.saveReportHwpx(sheet, `${title()} 보고서`); }
+      if (a === 'html') {
+        const cssText = await fetch('report/print-report.css').then((r) => r.text());
+        const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title())} 보고서</title><style>${cssText}\nbody{margin:0;background:#e6e9ee}.rpt-overlay{position:static;display:block;padding:0;background:none}.rpt-dlg{display:block;width:auto;height:auto;max-height:none;box-shadow:none;background:none;overflow:visible}.rpt-preview{overflow:visible;padding:24px 0}</style></head><body><div class="rpt-overlay"><div class="rpt-dlg"><div class="rpt-preview">${sheet.outerHTML}</div></div></div></body></html>`;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+        link.download = `${title().replace(/[\\/:*?"<>|]/g, ' ').trim()} 보고서.html`;
+        document.body.appendChild(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+      }
+    } catch (err) { console.error(err); alert(a === 'hwpx' ? '한글 파일을 만들지 못했습니다. PDF 저장을 이용해 주세요.' : 'HTML 파일을 만들지 못했습니다.'); }
+    finally { b.disabled = false; b.textContent = label; }
+  });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.act-btn'); if (!b) return;
+  const key = document.body.dataset.tab;
+  if (b.dataset.act === 'report') openReport(key); else openUpdate();
+});
 
 renderStats(); buildSummary(); buildKimBudget(); buildOps(); buildAreas(); buildBook(); buildOrg();
 $('#tabs').innerHTML = PANELS.map((p, i) => `${p.key === 'book' || p.key === 'org' ? '<span class="tabsep" aria-hidden="true"></span>' : ''}<button type="button" role="tab" class="tab ${p.cls}" data-key="${p.key}" id="tab-${p.key}"><span class="tab-rl" aria-hidden="true"><span class="tab-mask"></span></span><span class="tt">${esc(p.label)}</span><span class="tab-rr" aria-hidden="true"><span class="tab-mask"></span></span></button>`).join('');
