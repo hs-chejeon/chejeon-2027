@@ -589,14 +589,16 @@ body::before { background: var(--k4-frame); }
 @media (max-width: 700px) { .k4-art { display: none; } }
 @media print { .k4-art { display: none; } }
 .wrap nav.tabs { padding-top: 0; }
-.wrap .tab, .wrap .tab.hs, .wrap .tab.kh, .wrap .tab.doc, .wrap .tab.area { flex: none; display: flex; align-items: center; height: 50px; padding: 0 18px; border: 0; border-radius: 16px 16px 0 0; background: transparent; color: #C2C2C2; box-shadow: none; font-family: var(--font-body); font-size: 18px; font-weight: 500; line-height: 24px; white-space: nowrap; }
+.wrap .tab, .wrap .tab.hs, .wrap .tab.kh, .wrap .tab.doc, .wrap .tab.area { flex: none; display: flex; align-items: center; height: 50px; padding: 0 16px; border: 0; border-radius: 16px 16px 0 0; background: transparent; color: #C2C2C2; box-shadow: none; font-family: var(--font-body); font-size: 19px; font-weight: 600; line-height: 24px; white-space: nowrap; }
+.wrap .tab[aria-selected="true"] { font-weight: 700; }  /* 큰 탭 글자 19px·600, 고른 탭 700(2026-12-12 사용자: 크고 굵게, 과하지 않게) */
 /* 탭·알약 단추: 2026-12-11 글꼴을 본문(Noto Sans KR)으로 통일. 처짐은 아래 text-box 잘라내기로 보정 */
 .wrap .tab::before, .wrap .tab.doc::before, .wrap .tab.area::before { display: none; }
 .wrap .tab:hover { background: #3A3A3A; color: #FFFFFF; }
 .wrap .tab[aria-selected="true"], .wrap .tab.hs[aria-selected="true"], .wrap .tab.kh[aria-selected="true"], .wrap .tab.doc[aria-selected="true"] { background: var(--bg); color: var(--ink); box-shadow: none; }
 /* 탭 줄은 지면 둥근 모서리(24px) 안쪽에서 시작 */
 .wrap nav.tabs { padding-left: 40px; padding-right: 40px; gap: 4px; }  /* 첫 탭 왼쪽 곡선이 지면 둥근 모서리(24px)를 지나 평평한 곳에 닿게 */
-.wrap .tab:focus-visible { outline: 2px solid var(--k4-lime); outline-offset: -2px; }
+.wrap .tab:focus-visible { outline: 2px solid rgba(255,255,255,.45); outline-offset: -2px; }
+.wrap .tab[aria-selected="true"]:focus-visible { outline: none; }  /* 고른 탭에 형광 테두리 없음(2026-12-12 사용자: 과함). 키보드 이동 중인 다른 탭만 옅은 흰 테두리 */
 .wrap .tabsep { display: none; }
 
 /* 밝은 지면 */
@@ -614,7 +616,7 @@ body::before { background: var(--k4-frame); }
 .wrap .tab .tab-rl .tab-mask { border-radius: 0 0 16px 0; }
 .wrap .tab .tab-rr .tab-mask { border-radius: 0 0 0 16px; }
 .wrap .k4-bar { padding-left: 0; }
-.wrap nav.tabs { padding-left: 46px; }  /* 첫 탭 왼쪽 곡선(20px)이 지면 둥근 모서리(24px) 바로 옆 평평한 윗변에 앉게: 24+2+20 */
+.wrap nav.tabs { padding-left: 43px; }  /* 첫 탭 위치(46→43, 2026-12-12 사용자) */
 .k4-sheet { background: var(--bg); border-radius: 24px; padding: 32px 40px 48px; display: grid; gap: 20px; min-width: 0; grid-template-columns: minmax(0, 1fr); }
 /* 폰에서 옆으로 미는 칩·탭 줄이 칸 폭을 늘려 화면이 넓어지지 않게(예전 분야별 탭 471px) */
 .wrap section.panel, .wrap .chips-row { grid-template-columns: minmax(0, 1fr); }
